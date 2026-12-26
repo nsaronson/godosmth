@@ -175,7 +175,7 @@ function allContent(shown) {
   }
   // Asking for something in particular (a search, a category) unfolds it.
   const { items, more } = nearDates() ? { items: shown } : collapse(shown);
-  const hidden = signedIn() && !state.showHidden ? state.events.filter((e) => isHidden(e) && passesFilters(e, { evenHidden: true })) : [];
+  const hidden = !state.showHidden ? state.events.filter((e) => isHidden(e) && passesFilters(e, { evenHidden: true })) : [];
   const content = days(items, { more, hidden, anchor: true, joinFilms: joinsFilms(), fold: nearDates() && !state.search && !state.categories.size });
   if (state.date === "upcoming" && shown.length && !state.events.some((e) => firstDay(e) <= today() && !isHidden(e) && e.status !== "gone")) {
     content.unshift(el("p", "today-over", `${new Date().getHours() >= 17 ? "Nothing left tonight" : "Nothing listed today"}. Here's what's next.`));
