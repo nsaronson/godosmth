@@ -47,7 +47,7 @@ function jumpTo(day) {
 
 // Highlight the day at the top of the list as you scroll.
 function markWeek() {
-  if (state.tab !== "all" || state.display !== "list") return;
+  if (state.tab !== "all" || state.display !== "list" || $("week").hidden) return;
   const line = $("top").getBoundingClientRect().bottom + 4;
   const sections = document.querySelectorAll("#list .day[data-day]");
   let current = sections[0]?.dataset.day || today(); // not today once today is over
@@ -153,29 +153,11 @@ function showSpelling() {
   $("searchNote").textContent = instead ? `Showing results for ${instead}` : "";
 }
 
-// The All tab. Each day starts with a few picked events. Later: one-off
-// shows first, then runs, with weekly events left out until asked for.
+// The All tab: every day the same way, a few picked events first (see pickedDay).
 function allContent(shown) {
-  if (state.date === "later") {
-    const oneOff = [], runs = [], weekly = [];
-    for (const e of shown) {
-      const s = state.series.get(seriesKey(e));
-      if (!state.search && regular(e) === "weekly") weekly.push(e);
-      else (!s || s.count <= 3 ? oneOff : runs).push(e);
-    }
-    const content = [];
-    if (oneOff.length) content.push(block("One-off shows", "", oneOff));
-    if (runs.length) content.push(block("Runs and repeating shows", "", runs, { collapse: true }));
-    if (weekly.length && state.laterWeekly) content.push(block("Weekly events", "", weekly, { collapse: true }));
-    if (weekly.length) {
-      content.push(note(`${countText(weekly.length, "weekly date")} ${state.laterWeekly ? "shown" : "left out"}.`,
-        state.laterWeekly ? "Leave them out" : "Show them", () => { state.laterWeekly = !state.laterWeekly; render(); }));
-    }
-    return content;
-  }
   const { items, more } = everyDate() ? { items: shown } : collapse(shown);
   const hidden = signedIn() && !state.showHidden ? state.events.filter((e) => isHidden(e) && passesFilters(e, { evenHidden: true })) : [];
-  const content = days(items, { more, hidden, anchor: true, joinFilms: joinsFilms(), fold: foldsDays() });
+  const content = days(items, { more, hidden, anchor: true, joinFilms: true, fold: true });
   if (state.date === "upcoming" && shown.length && !state.events.some((e) => firstDay(e) <= today() && !isHidden(e) && e.status !== "gone")) {
     content.unshift(el("p", "today-over", `${new Date().getHours() >= 17 ? "Nothing left tonight" : "Nothing listed today"}. Here's what's next.`));
   }
@@ -209,7 +191,7 @@ function render() {
   clearTimeout(address.later);
   address.later = setTimeout(stampFilters, 400); // once typing pauses
   showFilterBar();
-  // Folded days, and near dates, have every date, so there's nothing to fold by series.
+  // Otherwise every date is listed already.
   $("repeats").hidden = state.tab !== "all" || state.display === "map" || everyDate();
   $("ranges").hidden = state.tab !== "all";
   const picked = state.date !== "upcoming";

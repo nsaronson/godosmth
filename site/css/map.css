@@ -31,6 +31,10 @@
 .map-panel .cat-word { display: inline; }
 .map-panel .row-buttons { flex-direction: column; }
 .map-panel .day-head { position: static; }
+.map-panel .tuck-line { flex-wrap: wrap; }
+.map-panel .tuck-name { flex: 1; }
+.map-panel .tuck-words { order: 1; flex: 1 0 100%; padding-left: 20px; }
+.map-panel .tuck-line[aria-expanded="true"] > .tuck-words { display: none; }
 @media (min-width: 760px) {
   /* The map may use the whole window; the header stays where it is. */
   #mapView { width: min(1180px, 100vw - 48px); margin-left: calc(50% - min(1180px, 100vw - 48px) / 2); }

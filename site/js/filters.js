@@ -44,15 +44,12 @@ function hiddenFilm(e) {
   }
   return undefined;
 }
-// Whether the list has one row for a film at several theaters.
-const joinsFilms = () => state.tab === "all" && (everyDate() || (!state.nextOnly && state.date !== "later"));
-
 // Every time of a row's show that day, for its details: the filters choose which
 // rows are listed, not which times you can pick once you've opened one.
 function allTimes(group) {
   const e = group[0];
   if (e.all_day) return group;
-  const keys = new Set(group.map(seriesKey)), film = joinsFilms() && e.category === "film";
+  const keys = new Set(group.map(seriesKey)), film = state.tab === "all" && e.category === "film";
   return state.events.filter((x) => group.includes(x) || (!x.all_day && firstDay(x) === firstDay(e)
     && (keys.has(seriesKey(x)) || (film && x.category === "film" && filmKey(x) === filmKey(e) && !group.some((y) => isRemake(x, y))))
     && x.status !== "gone" && !isHidden(x) && new Date(x.start).getTime() >= Date.now() - 30 * 60e3))
@@ -144,11 +141,10 @@ const dateWords = () => RANGES[state.date] || pickedDates()[1];
 const nearDates = () => ["upcoming", "tonight", "weekend", "today", "tomorrow"].includes(state.date)
   || (state.date === "custom" && Boolean(state.dateTo) && state.dateTo <= addDays(state.dateFrom > today() ? state.dateFrom : today(), 13));
 
-// Whether each day opens with its picks and folds the rest. Asking for something in particular
-// (a search, a category) lists it all, and After two weeks has its own groups.
-const foldsDays = () => state.tab === "all" && state.display === "list" && state.date !== "later" && !state.search && !state.categories.size;
+// Asking for something in particular: a search, a category or a place on the map.
+const particular = () => Boolean(state.search || state.categories.size || state.display === "map");
 // Whether repeating events are listed on all their dates, not just the next one.
-const everyDate = () => nearDates() || foldsDays();
+const everyDate = () => nearDates() || !particular();
 
 function dateMatches(e) {
   if (!state.date) return true;
