@@ -45,7 +45,7 @@ function hiddenFilm(e) {
   return undefined;
 }
 // Whether the list has one row for a film at several theaters.
-const joinsFilms = () => state.tab === "all" && nearDates();
+const joinsFilms = () => state.tab === "all" && (everyDate() || (!state.nextOnly && state.date !== "later"));
 
 // Every time of a row's show that day, for its details: the filters choose which
 // rows are listed, not which times you can pick once you've opened one.
@@ -140,9 +140,15 @@ function pickedDates() {
   return from ? [`From ${shortDate(from)}`, `from ${shortDate(from)}`] : to ? [`Until ${shortDate(to)}`, `until ${shortDate(to)}`] : PICKED[""];
 }
 const dateWords = () => RANGES[state.date] || pickedDates()[1];
-// Up to two weeks: short enough to show every day in full.
+// Up to two weeks: short enough to list every date of what repeats, even in a search.
 const nearDates = () => ["upcoming", "tonight", "weekend", "today", "tomorrow"].includes(state.date)
   || (state.date === "custom" && Boolean(state.dateTo) && state.dateTo <= addDays(state.dateFrom > today() ? state.dateFrom : today(), 13));
+
+// Whether each day opens with its picks and folds the rest. Asking for something in particular
+// (a search, a category) lists it all, and After two weeks has its own groups.
+const foldsDays = () => state.tab === "all" && state.display === "list" && state.date !== "later" && !state.search && !state.categories.size;
+// Whether repeating events are listed on all their dates, not just the next one.
+const everyDate = () => nearDates() || foldsDays();
 
 function dateMatches(e) {
   if (!state.date) return true;

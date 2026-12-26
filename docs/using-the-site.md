@@ -37,7 +37,7 @@ week, and then goes on to After two weeks.
 
 ### Read a day
 
-On dates up to two weeks away, each day starts with a few picked events in time order:
+Whichever dates you pick, each day starts with a few picked events in time order:
 
 - Saturday and Sunday are split into Daytime, Evening and Late.
 - On Friday it's Evening and Late, and on other weekdays Evening. Both start at 5 PM.
@@ -53,7 +53,9 @@ Anything you've saved, favorited or are going to always shows, and so do shows a
 The picks are made once and stay put while the page is open.
 [How a day's events are chosen](how-it-works.md#choosing-a-days-events) has the details.
 
-**After two weeks** puts one-off shows first, then runs, and leaves weekly events out until
+Searching or choosing a category lists everything that matches instead, with no closed lines.
+
+**After two weeks** is grouped differently: it puts one-off shows first, then runs, and leaves weekly events out until
 you ask for them.
 
 A **New** label means an event was added in the past week.
@@ -87,9 +89,9 @@ filters. **Clear filters** starts over.
 
 ### See repeating events
 
-Weekly nights and longer runs are spotted automatically. When the dates you pick go beyond
-two weeks, a **Next date | Every date** switch appears above the list. On Next date, an
-event's `↻ +N` button shows just that event's other dates.
+Weekly nights and longer runs are spotted automatically. When you search or choose a category
+on dates that go beyond two weeks, or pick After two weeks, a **Next date | Every date** switch
+appears above the list. On Next date, an event's `↻ +N` button shows just that event's other dates.
 
 ### Use the map
 
