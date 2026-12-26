@@ -127,7 +127,10 @@ function renderDetail() {
   share.type = "button";
   share.onclick = () => shareLink(share, e.title, eventLink(e.id));
   if (signedIn()) more.append(favMenu(e, series), listMenu(e), hideMenu(e, flag, series));
-  else more.append(button("small-button", "Add to list", () => { listsPage.asked = e.id; openList(""); }));
+  else {
+    more.append(button("small-button", "Add to list", () => { listsPage.asked = e.id; openList(""); }));
+    if (!past) more.append(hideMenu(e, flag, series));
+  }
   if (state.onceKeys?.has(e.id)) {
     const change = el("button", "small-button", "Edit");
     change.type = "button";
@@ -232,6 +235,7 @@ function hideMenu(e, flag, series) {
   });
   const that = sameDay(e);
   if (that.length > 1) choice(`Hide on ${shortDay(firstDay(e))} (all ${that.length} times)`, () => hideRow(that));
+  if (!signedIn()) return menu; // the rest is for good, so it's saved to an account
   if (e.category === "film") {
     const saved = hiddenFilm(e);
     choice(saved ? "Unhide this film" : "Hide at all theaters", () => toggleHidden("film", saved || filmName([e])));
