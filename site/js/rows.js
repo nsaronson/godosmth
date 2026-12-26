@@ -139,21 +139,20 @@ function row(group, more, { brief = false } = {}) {
   }
   sub.append(tagOf(e.category, e.category_name, "cat-word"));
   if (!shared) sub.append(place);
-  const key = seriesKey(e);
+  const key = seriesKey(e), keys = [...new Set(group.map(seriesKey))]; // a film has one for each theater
   const series = !state.mineShowsPast && !shared ? state.series.get(key) : null;
   // No "2 dates" when both are the times already in this row.
   if (series && series.count > group.length) sub.append(el("span", "repeat", `↻ ${series.label}`));
-  const folded = more?.get(key);
-  if (folded || (more && state.expanded.has(key))) {
+  const folded = keys.reduce((sum, k) => sum + (more?.get(k) || 0), 0), open = keys.some((k) => state.expanded.has(k));
+  if (folded || (more && open)) {
     sub.classList.add("has-more");
-    const open = state.expanded.has(key);
     const toggle = el("button", "more-dates", open ? "↻ fewer" : `↻ +${folded}`);
     if (!open) toggle.append(el("span", "more-word", " more"));
     toggle.setAttribute("aria-label", open ? "Show only the next date" : `Show ${folded} more date${folded === 1 ? "" : "s"}`);
     toggle.type = "button";
     toggle.onclick = (event) => {
       event.stopPropagation();
-      state.expanded.has(key) ? state.expanded.delete(key) : state.expanded.add(key);
+      for (const k of keys) open ? state.expanded.delete(k) : state.expanded.add(k);
       render();
     };
     sub.append(toggle);
@@ -215,14 +214,6 @@ function isWeekly(e) {
   return Boolean(s && ((s.weekly && s.count >= 3) || (["music", "community"].includes(e.category) && s.count >= 8)));
 }
 const pickedOut = (e) => Boolean(state.flags[e.id]?.star || state.flags[e.id]?.going || isFavorite(e));
-// Under Later and on the map, weekly events wait until they're asked for: never ones
-// you've picked out, or Goofs.
-function regular(e) {
-  if (pickedOut(e) || e.source === "goofs") return "";
-  if (e.category === "film") return "film";
-  return e.category === "trivia" || isWeekly(e) ? "weekly" : "";
-}
-
 // Rows in the main list with a line on what the event is: one-off shows only.
 const showsAbout = (e) => Boolean(e.about) && state.tab === "all" && !["film", "trivia"].includes(e.category) && !isWeekly(e);
 
@@ -246,12 +237,16 @@ function showing(e, day) {
 }
 
 // Which events each day opens with. Chosen once and kept while the page is open, so
-// starring something never moves it or anything else; other filters choose again.
-const choice = { key: "", days: new Map() };
-function planOf(day, shows) {
+// starring something never moves it or anything else; other filters choose again. What's
+// asked for in particular is chosen apart, so ending a search brings back the same picks.
+const newChoice = () => ({ key: "", days: new Map() });
+const choices = { all: newChoice(), asked: newChoice() };
+function planOf(day, shows, scope) {
   const { date, dateFrom, dateTo, timeFrom, timeTo, maxMiles } = state;
   const more = new Set(state.moreOf || []), less = new Set(state.lessOf || []); // plain Sets, which picks.js asks for
-  const key = JSON.stringify([date, dateFrom, dateTo, timeFrom, timeTo, maxMiles, ...[state.areas, state.notAreas, state.notCategories, more, less].map((set) => [...set].sort())]);
+  let key = JSON.stringify([date, dateFrom, dateTo, timeFrom, timeTo, maxMiles, ...[state.areas, state.notAreas, state.notCategories, more, less].map((set) => [...set].sort())]);
+  const choice = particular() ? choices.asked : choices.all;
+  if (choice === choices.asked) key += JSON.stringify([scope, state.search, state.venue, state.nextOnly, [...state.categories].sort(), [...state.expanded]]);
   if (key !== choice.key) { choice.key = key; choice.days.clear(); }
   const showings = (group) => group.map((e) => showing(e, day));
   let plan = choice.days.get(day);
@@ -273,10 +268,11 @@ function leadFirst(group, lead) {
 }
 
 // A day in Do Smth: trivia and what's on every week in a line each, a few picked events in
-// time order, then a line for each kind of everything else. `shows` is from groupByDay.
-function pickedDay(day, shows) {
+// time order, then a line for each kind of everything else. `shows` is from groupByDay, and
+// `scope` tells the days of one place on the map from another's.
+function pickedDay(day, shows, more, scope = "") {
   const parts = new Map(), folds = new Map(), films = [];
-  for (const [id, { row: facts, part }] of planOf(day, shows)) {
+  for (const [id, { row: facts, part }] of planOf(day, shows, scope)) {
     if (!shows.has(id)) continue; // hidden, or over
     const into = part ? parts : folds, name = part || foldOf(facts);
     if (!into.has(name)) into.set(name, []);
@@ -288,7 +284,8 @@ function pickedDay(day, shows) {
   for (const list of folds.values()) list.sort((a, b) => byMinutes(a.facts, b.facts));
   const order = [...Object.keys(state.categoryInfo).filter((key) => key !== "film"), "film", "time"];
   const kinds = [...folds.keys()].filter((key) => !["trivia", "weekly"].includes(key)).sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const lines = (keys) => keys.filter((key) => folds.has(key)).map((key) => foldLine(day, key, folds.get(key)));
+  const start = particular() && !parts.size; // what you asked for is never only closed lines
+  const lines = (keys) => keys.filter((key) => folds.has(key)).map((key) => foldLine(day, key, folds.get(key), more, start));
   const content = [];
   if (folds.has("trivia") || folds.has("weekly")) {
     const box = el("section", "day-part");
@@ -298,7 +295,7 @@ function pickedDay(day, shows) {
   for (const [name, list] of parts) {
     const box = el("section", "day-part"), weeknight = weekday(day) >= 1 && weekday(day) <= 4;
     const body = el("div");
-    body.append(...list.map(({ facts, group }) => row(leadFirst(group, facts.event), undefined, { brief: folds.has("film") })));
+    body.append(...list.map(({ facts, group }) => row(leadFirst(group, facts.event), more, { brief: folds.has("film") })));
     box.append(partHead(`${day}|${name}`, name === "Evening" && weeknight && day === today() ? "Tonight" : name, list.length, body), body);
     content.push(box);
   }
@@ -327,8 +324,9 @@ function partHead(id, name, count, body) {
 
 // One closed line of a day: what it is, a few words on what's in it, and how many. What's
 // inside isn't made until it's opened, and opens below, so the line stays where it was.
-function foldLine(day, key, list) {
-  const rows = () => list.map(({ facts, group }) => row(leadFirst(group, facts.event)));
+// `start`: open until you close it.
+function foldLine(day, key, list, more, start) {
+  const rows = () => list.map(({ facts, group }) => row(leadFirst(group, facts.event), more));
   const titles = () => {
     // The rarer ones say more about the day than whatever is on first.
     const weekend = isWeekend(weekday(day)), rare = new Map(list.map((x) => [x, rarity(x.facts, weekend)]));
@@ -339,29 +337,31 @@ function foldLine(day, key, list) {
     case "trivia": {
       const order = triviaOrder(list.map((x) => ({ ...x, ...x.facts, miles: distance(x.facts.event) })));
       const words = listWords(order.map((x) => `${x.venue} ${small(x.event)}`));
-      return foldButton({ id: `${day}|trivia`, name: "Trivia", key, words, count: list.length }, () => triviaRows(`${day}|trivia|all`, order));
+      return foldButton({ start, id: `${day}|trivia`, name: "Trivia", key, words, count: list.length }, () => triviaRows(`${day}|trivia|all`, order));
     }
     case "weekly": {
       const first = list.map((x) => (x.facts.minutes === null ? "" : `${small(x.facts.event)} `) + x.facts.title);
-      return foldButton({ id: `${day}|weekly`, name: "Every week", key, words: someNames(first, 2), count: list.length }, rows);
+      return foldButton({ start, id: `${day}|weekly`, name: "Every week", key, words: someNames(first, 2), count: list.length }, rows);
     }
     case "film": {
       const films = list.map(({ id, facts, group }) => ({ id, group, pinned: facts.pinned, liked: facts.liked, disliked: facts.disliked, name: filmParts(facts.title).name, theaters: new Set(group.map(venueName)).size, big: group.some(isBigRelease) })).sort(filmOrder);
       const small = films.filter((x) => !x.big), big = films.filter((x) => x.big);
-      return foldButton({ id: `${day}|film`, name: "At the movies", key, words: someNames([...small, ...big].map((x) => x.name)), count: films.length },
+      return foldButton({ start, id: `${day}|film`, name: "At the movies", key, words: someNames([...small, ...big].map((x) => x.name)), count: films.length },
         () => [["Independent and classic", small], ["Big releases", big]].filter(([, some]) => some.length)
           .flatMap(([name, some]) => [el("h6", "film-kind", name), ...some.map((film) => filmLine(day, film))]));
     }
-    case "time": return foldButton({ id: `${day}|time`, name: "Time not listed", key, words: titles(), count: list.length }, rows);
+    case "time": return foldButton({ start, id: `${day}|time`, name: "Time not listed", key, words: titles(), count: list.length }, rows);
     default: {
       const name = key === "other" ? "Other things" : (state.lessOf?.has(key) ? categoryName(key) : `More ${categoryName(key).toLowerCase()}`);
-      return foldButton({ id: `${day}|${key}`, name, key, words: titles(), count: list.length }, rows);
+      return foldButton({ start, id: `${day}|${key}`, name, key, words: titles(), count: list.length }, rows);
     }
   }
 }
 
-// The button of a line that opens; `state.openFolds` remembers which are, by `id`.
-function foldButton({ id, name, key, words, count, level = "h5", kind = "tuck" }, fill) {
+// The button of a line that opens; `state.openFolds` remembers which are, by
+// `id`; or with `start`, which open from the start, the ones you closed.
+function foldButton({ id, name, key, words, count, level = "h5", kind = "tuck", start = false }, fill) {
+  const mark = start ? `shut|${id}` : id;
   const box = el("div", kind), head = el(level, `${kind}-head`), b = el("button", `${kind}-line`), body = el("div", `${kind}-body`);
   if (key) box.style.setProperty("--cat", state.categoryInfo[key] ? colorOf(key) : "var(--muted)");
   b.type = "button";
@@ -370,12 +370,12 @@ function foldButton({ id, name, key, words, count, level = "h5", kind = "tuck" }
   b.append(el("span", `${kind}-name`, name), about);
   if (count) b.append(el("span", "part-count", String(count)));
   const show = () => {
-    const open = state.openFolds.has(id);
+    const open = state.openFolds.has(mark) !== start;
     if (open && !body.firstChild) body.append(...fill());
     body.hidden = !open;
     b.setAttribute("aria-expanded", String(open));
   };
-  b.onclick = () => { state.openFolds.has(id) ? state.openFolds.delete(id) : state.openFolds.add(id); show(); };
+  b.onclick = () => { state.openFolds.has(mark) ? state.openFolds.delete(mark) : state.openFolds.add(mark); show(); };
   show();
   head.append(b);
   box.append(head, body);
@@ -470,6 +470,7 @@ function dayFold(section, body, key, day, label, count) {
     body.hidden ? state.closedDays.delete(key) : state.closedDays.add(key);
     show();
     // Folded from partway down the day: stay at its heading, not in a later day.
+    if (section.closest("#mapPanel")) { section.scrollIntoView({ block: "nearest" }); return; } // it scrolls by itself
     const above = section.getBoundingClientRect().top - $("top").offsetHeight;
     if (above < 0) window.scrollBy({ top: above, behavior: "instant" });
   };
@@ -529,7 +530,7 @@ function days(items, { more, reverse = false, anchor = false, fold = false, card
     if (name) label.push(el("span", "day-name", name));
     label.push(el("span", "day-long", long));
     const shows = byDay.get(day) || new Map(), groups = [...shows.values()], body = el("div", "day-body");
-    body.append(...(fold ? pickedDay(day, shows) : (anchor ? inTimeOrder(groups) : groups).map((group) => row(group, more))));
+    body.append(...(fold ? pickedDay(day, shows, more, cards) : (anchor ? inTimeOrder(groups) : groups).map((group) => row(group, more))));
     if (hiddenByDay.has(day)) body.append(hiddenPart(day, [...hiddenByDay.get(day).values()]));
     if (anchor || cards) head.append(dayFold(section, body, `${cards}${day}`, day, label, groups.length));
     else head.append(...label);

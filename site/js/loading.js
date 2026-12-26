@@ -145,7 +145,7 @@ async function load() {
     applySettings(data);
     findSeries();
     state.taste = tasteFor(tasteSignals()); // kept until the next visit, so a thumb never moves anything
-    choice.days.clear();
+    for (const choice of Object.values(choices)) choice.days.clear();
     // Everything from the very first collection isn't "new"; only later arrivals are.
     state.sourceStarted = data.source_started || {};
     $("who").textContent = data.user || "";

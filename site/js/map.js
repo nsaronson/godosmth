@@ -57,15 +57,10 @@ function whenWords(e) {
 }
 
 function drawMap(shown) {
-  // As in the list, Later leaves weekly events out until they're asked for.
-  const skip = state.date === "later" && !state.search && !state.laterWeekly;
-  const events = skip ? shown.filter((e) => regular(e) !== "weekly") : shown;
-  Object.assign(mapUi, gatherPlaces(events));
+  Object.assign(mapUi, gatherPlaces(shown));
   if (mapUi.selected !== NOWHERE && !selectedPlace()) mapUi.selected = null;
   if (mapUi.selected === NOWHERE && !mapUi.unplaced.length) mapUi.selected = null;
-  $("count").textContent = `${countText(showCount(events), "show")}${mapUi.places.length ? ` at ${countText(mapUi.places.length, "place")}` : ""} ${dateWords()}`;
-  $("mapWords").hidden = events.length === shown.length;
-  $("mapWords").textContent = `${countText(shown.length - events.length, "weekly date")} left out.`;
+  $("count").textContent = `${countText(showCount(shown), "show")}${mapUi.places.length ? ` at ${countText(mapUi.places.length, "place")}` : ""} ${dateWords()}`;
   drawPanel();
   startMap();
 }
@@ -87,7 +82,7 @@ function drawPanel() {
     const note = [countText(showCount(events), "show"), place ? areaText(place.events[0]) : "The listing's address couldn't be found",
       place && place.away !== null ? milesText(place.away) : ""].filter(Boolean).join(" · ");
     const { items, more } = nearDates() ? { items: events } : collapse(events);
-    panel.replaceChildren(back, head, el("p", "map-note", note), ...days(items, { more }));
+    panel.replaceChildren(back, head, el("p", "map-note", note), ...days(items, { more, fold: true, cards: `map|${mapUi.selected}|` }));
     return;
   }
   const parts = [];
