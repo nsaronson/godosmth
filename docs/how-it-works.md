@@ -74,7 +74,8 @@ venues you like), is set aside for now. Its code is still there.
   None of these has anything personal in it, beyond the name and words someone chose to put on
   their list.
 - **Signed in**, your saves, Going, thumbs, favorites, hidden things, address and lists come
-  separately, and the page adds them. A draft list is only sent to the person who made it.
+  separately, and the page adds them. What a visitor hides stays in their tab
+  (`sessionStorage`) and is never sent, unless they sign in there. A draft list is only sent to the person who made it.
 - **Anyone with your calendar feed's link** can see the events in it. A new link retires the old one.
 - **The owner** (`ALERT_EMAIL`) also gets the Dashboard. It shows the account that made each
   published list. That address is never sent to readers.

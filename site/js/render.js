@@ -156,7 +156,7 @@ function showSpelling() {
 // The All tab: every day the same way, a few picked events first (see pickedDay).
 function allContent(shown) {
   const { items, more } = everyDate() ? { items: shown } : collapse(shown);
-  const hidden = signedIn() && !state.showHidden ? state.events.filter((e) => isHidden(e) && passesFilters(e, { evenHidden: true })) : [];
+  const hidden = !state.showHidden ? state.events.filter((e) => isHidden(e) && passesFilters(e, { evenHidden: true })) : [];
   const content = days(items, { more, hidden, anchor: true, joinFilms: true, fold: true });
   if (state.date === "upcoming" && shown.length && !state.events.some((e) => firstDay(e) <= today() && !isHidden(e) && e.status !== "gone")) {
     content.unshift(el("p", "today-over", `${new Date().getHours() >= 17 ? "Nothing left tonight" : "Nothing listed today"}. Here's what's next.`));

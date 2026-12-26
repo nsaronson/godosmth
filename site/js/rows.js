@@ -36,7 +36,7 @@ function timeList(group) {
 }
 
 // Whether a row can be hidden with one click or swipe: never what you saved or are going to.
-const canTidy = (group) => signedIn() && state.tab !== "mine" && !addingTo() && !group.every(isHidden) && !group.some(isKept);
+const canTidy = (group) => state.tab !== "mine" && !addingTo() && !group.every(isHidden) && !group.some(isKept);
 
 // The buttons of a row, here for every kind of row: thumbs up and down, or Add, while adding to
 // a list. With `choose`, which showing to save is chosen in its details.
@@ -57,7 +57,7 @@ function rowButtons(group, { choose = false, name = group[0].title } = {}) {
   })];
   // Just tidying up, which says nothing about taste. Shown when you point at the row; on phones, swipe.
   const tidy = canTidy(group) ? [icon("tidy", "✕", "Hide for the day", () => hideRow(group))] : [];
-  return [...tidy, ...thumbs(group, icon, choose)];
+  return signedIn() ? [...tidy, ...thumbs(group, icon, choose)] : tidy;
 }
 
 // Thumbs up: more like it. Thumbs down: less. Each shapes the picks from your next visit, and
@@ -179,7 +179,7 @@ function row(group, more, { brief = false } = {}) {
   const reason = state.tab === "foryou" && group.map((x) => state.reasons.get(x.id)).find(Boolean);
   if (reason) what.append(el("div", "reason", reason));
 
-  const buttons = el("div", "row-buttons mine-only");
+  const buttons = el("div", "row-buttons");
   r.append(whenCell(group), cat, what, buttons);
   if (undoing) {
     const unhide = el("button", "venue-action", "Unhide");
@@ -396,7 +396,7 @@ function filmLine(day, { id, group, name, theaters }) {
   const box = foldButton({ id: `${day}|${id}`, name, words: `${countText(theaters, "theater")} · ${first === last ? first : `${first} to ${last}`}`, level: "div", kind: "film" }, () =>
     [...lines.values()].map((line) => smallRow(line, theaterName(line[0]), "", timeList(line), { buttons: Boolean(addingTo()) })));
   if (!addingTo()) {
-    const buttons = el("div", "row-buttons mine-only");
+    const buttons = el("div", "row-buttons");
     buttons.append(...rowButtons(group, { choose: true, name }));
     box.firstChild.append(buttons);
     if (canTidy(group)) swipeToHide(box, group);
@@ -449,7 +449,7 @@ function smallRow(group, name, what, times, { time = "", at = "", buttons: withB
   b.append(about);
   box.append(b);
   if (!withButtons) return box;
-  const buttons = el("div", "row-buttons mine-only");
+  const buttons = el("div", "row-buttons");
   buttons.append(...rowButtons(group, { choose: group.length > 1, name: at ? name : `${filmParts(e.title).name}, ${name}` }));
   box.append(buttons);
   if (canTidy(group)) swipeToHide(box, group);

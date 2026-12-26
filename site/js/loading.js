@@ -101,7 +101,8 @@ async function api(path, options = {}) {
 }
 
 // Everyone gets the same list. Signed in, what's yours is added to it; otherwise the
-// personal features are hidden (.mine-only in venues.css, and signedIn() where things are drawn).
+// personal features are hidden (.mine-only in venues.css, and signedIn() where things are drawn),
+// except hiding events for this visit.
 const signedIn = () => Boolean(state.token || state.dev);
 const SHARED = "/api/public/events";
 // The list was made earlier, so some of it may have ended. Same rule as is_upcoming in events.py.
@@ -139,7 +140,7 @@ async function load() {
     showAskCount(data.ask || 0);
     state.lists = data.lists || [];
     if (!mine && !["all", "venues", "suggest", "lists"].includes(state.tab)) await setTab("all");
-    state.events = data.events; state.flags = data.flags || {};
+    state.events = data.events; state.flags = mine ? data.flags || {} : visitHides();
     state.categoryInfo = data.categories || {};
     applySettings(data);
     findSeries();
@@ -152,11 +153,28 @@ async function load() {
     pruneAreas();
     render();
     await openPlace();
-    if (mine) finishAsked();
+    if (mine) { finishAsked(); keepVisitHides(); }
     openShared();
     if (greet && !document.querySelector("dialog[open]")) showWelcome();
     greet = false;
   } catch (error) { if (turn === loads) setStatus(error.message); }
+}
+
+// Hiding needs no sign-in, but then it only lasts until the tab is closed: the ids are kept
+// in the tab. Signing in there saves them to the account.
+const VISIT_HIDES = "hides-1";
+function visitHides() {
+  try { return Object.fromEntries(JSON.parse(sessionStorage.getItem(VISIT_HIDES) || "[]").map((id) => [id, { hide: true }])); }
+  catch { return {}; }
+}
+function rememberVisitHides() {
+  try { sessionStorage.setItem(VISIT_HIDES, JSON.stringify(Object.keys(state.flags).filter((id) => state.flags[id].hide))); }
+  catch { /* only until the page is reloaded */ }
+}
+function keepVisitHides() {
+  const hides = visitHides();
+  try { sessionStorage.removeItem(VISIT_HIDES); } catch { /* nothing kept */ }
+  setFlags(state.events.filter((e) => hides[e.id] && !isKept(e) && !state.flags[e.id]?.hide).map((e) => e.id), { hide: true });
 }
 
 // Star, Going or Hide on some events: shown at once, undone where it can't be
@@ -171,7 +189,9 @@ async function setFlags(ids, change) {
     state.flags[id] = { ...(before || {}), ...mine };
     return { id, before, mine };
   });
+  if (!signedIn()) rememberVisitHides(); // hiding is all a visitor can do
   render();
+  if (!signedIn()) return;
   let problem = "";
   await Promise.all(saves.map(async ({ id, before, mine }) => {
     try {
@@ -195,6 +215,8 @@ function hideRow(group) {
   const back = () => setFlags(ids, { hide: false });
   const byKeyboard = document.activeElement?.matches("button:focus-visible");
   setFlags(ids, { hide: true });
+  // Hiding every date is for good, so it's only offered once signed in.
+  if (!signedIn()) { toast("", back, `Hidden for this visit: ${e.title}`); return; }
   const show = tasteKey(e), asked = hideOffers.get(show) || 0;
   const days = daysToOffer(state.events.filter(sameShow(group)).map((x) => ({
     day: firstDay(x), now: ids.includes(x.id), hidden: Boolean(state.flags[x.id]?.hide) && !isKept(x),

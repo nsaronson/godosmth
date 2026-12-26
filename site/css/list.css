@@ -79,6 +79,9 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 16px 48px; }
 .icon:hover { background: var(--chip); color: var(--ink); }
 .icon.on { color: var(--star); }
 .row-buttons { display: flex; flex-direction: column; margin-top: -6px; }
+.row-buttons:empty { display: none; }
+/* Visitors have no thumbs, and on a touch screen no ✕ either: leave no gap. */
+@media (hover: none) { .guest .row-buttons:not(:has(.hide-row, .add-row)) { display: none; } }
 .thumb svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .dislike svg { rotate: 180deg; }
 .tidy { display: none; font-size: 13px; }

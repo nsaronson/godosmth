@@ -7,9 +7,9 @@ The site is at [godosmth.com](https://godosmth.com). It has four tabs:
 - **Somewhere**: every venue, and what you've favorited or hidden.
 - **Saved**: your events and your lists.
 
-Anyone can browse, search, filter, share, and leave a note. You need to
-[sign in](#sign-in) to save, like, hide or favorite things, to make lists, and to see
-distances. **How this works**, at the top, is a short welcome. It also opens on your first visit.
+Anyone can browse, search, filter, share, leave a note, and hide events for the visit. You
+need to [sign in](#sign-in) to save, like or favorite things, to hide things for good, to make
+lists, and to see distances. **How this works**, at the top, is a short welcome. It also opens on your first visit.
 
 On this page:
 
@@ -122,7 +122,8 @@ Tap an event for its details:
 - **Directions** opens transit directions in Google Maps, starting from your home address if you've saved one.
 - **Share** copies a link, or opens your phone's share sheet.
 - **Add to list** puts it on [a list of picks](#make-a-list-of-picks), once you're signed in.
-- Signed in, you also get Going, Save, 👍, 👎, Favorite and Hide.
+- **Hide** clears the event away, for this visit if you're not signed in.
+- Signed in, you also get Going, Save, 👍, 👎 and Favorite.
 
 If the venue's site describes the show, the details start with a short excerpt in the
 venue's own words. One-off shows also have a line of it in the main list. Films, trivia
@@ -184,8 +185,12 @@ you can filter by distance, and directions start from home. Only you can see it.
   series, or everything at its venue. For a film, **Hide at all theaters** covers every theater,
   date and format, including ones added later. In Somewhere, each venue has a Hide button too.
 
+**Without signing in**, you can hide events for a day, or one at a time from their details. They
+stay hidden until you close the tab. Sign in before that and they're saved to your account.
+Hiding a whole series, film or venue needs a sign-in, and so does **Somewhere → Hidden**.
+
 Hidden things leave your lists and the map. The message after hiding offers **Undo** for a few
-seconds. If the show has other dates it also offers **Hide every date** (or **Hide at all
+seconds. Signed in, if the show has other dates it also offers **Hide every date** (or **Hide at all
 theaters**).
 
 On the third day you hide of the same show, if it has other dates left, the message asks
